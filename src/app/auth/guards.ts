@@ -28,6 +28,20 @@ export function rolGuard(rol: Rol): CanActivateFn {
   };
 }
 
+/**
+ * Pantallas de administración: además del rol, la sesión tiene que haber pasado por la
+ * verificación en dos pasos. Si no, manda a configurarla.
+ */
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const u = auth.usuario();
+  if (u?.rol !== 'ADMIN') return router.createUrlTree(['/']);
+  return u.sesionCon2fa
+    ? true
+    : router.createUrlTree(['/seguridad'], { queryParams: { motivo: 'admin' } });
+};
+
 /** Evita redirecciones a otros sitios después del login (open redirect). */
 export function rutaInternaSegura(url: string | null | undefined): string {
   return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : '/';

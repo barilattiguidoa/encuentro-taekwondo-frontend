@@ -2,7 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize, firstValueFrom, Observable, of, shareReplay, tap, catchError, map } from 'rxjs';
-import { AuthRespuesta, RegistroDatos, Rol, Usuario } from './modelos';
+import {
+  AuthRespuesta,
+  Configuracion2fa,
+  DesafioRespuesta,
+  RegistroDatos,
+  ResultadoLogin,
+  Rol,
+  Usuario,
+} from './modelos';
 
 /**
  * Maneja la sesión.
@@ -32,9 +40,68 @@ export class AuthService {
     return this._usuario()?.rol === rol;
   }
 
-  login(usuario: string, password: string): Observable<Usuario> {
+  /**
+   * Primer paso del login. Si la cuenta tiene verificación en dos pasos, no abre la sesión:
+   * devuelve el desafío para completar con {@link login2fa}.
+   */
+  login(usuario: string, password: string): Observable<ResultadoLogin> {
     return this.http
-      .post<AuthRespuesta>('/api/auth/login', { usuario, password })
+      .post<AuthRespuesta | DesafioRespuesta>('/api/auth/login', { usuario, password })
+      .pipe(
+        map((r): ResultadoLogin =>
+          'requiere2fa' in r && r.requiere2fa
+            ? { tipo: '2fa', desafio: r.desafio }
+            : { tipo: 'sesion', usuario: this.guardarSesion(r as AuthRespuesta) },
+        ),
+      );
+  }
+
+  login2fa(desafio: string, codigo: string): Observable<Usuario> {
+    return this.http
+      .post<AuthRespuesta>('/api/auth/login/2fa', { desafio, codigo })
+      .pipe(map((r) => this.guardarSesion(r)));
+  }
+
+  // ===== Mail y contraseña =====
+
+  verificarMail(token: string): Observable<void> {
+    return this.http.post<void>('/api/auth/verificar-mail', { token }).pipe(
+      tap(() => {
+        const u = this._usuario();
+        if (u) this._usuario.set({ ...u, emailVerificado: true });
+      }),
+    );
+  }
+
+  reenviarVerificacion(): Observable<void> {
+    return this.http.post<void>('/api/auth/reenviar-verificacion', null);
+  }
+
+  olvide(email: string): Observable<void> {
+    return this.http.post<void>('/api/auth/olvide', { email });
+  }
+
+  restablecer(token: string, password: string): Observable<void> {
+    return this.http
+      .post<void>('/api/auth/restablecer', { token, password })
+      .pipe(tap(() => this.limpiar()));
+  }
+
+  // ===== Verificación en dos pasos =====
+
+  iniciar2fa(): Observable<Configuracion2fa> {
+    return this.http.post<Configuracion2fa>('/api/auth/2fa/iniciar', null);
+  }
+
+  confirmar2fa(codigo: string): Observable<Usuario> {
+    return this.http
+      .post<AuthRespuesta>('/api/auth/2fa/confirmar', { codigo })
+      .pipe(map((r) => this.guardarSesion(r)));
+  }
+
+  desactivar2fa(password: string, codigo: string): Observable<Usuario> {
+    return this.http
+      .post<AuthRespuesta>('/api/auth/2fa/desactivar', { password, codigo })
       .pipe(map((r) => this.guardarSesion(r)));
   }
 

@@ -7,6 +7,12 @@ export interface Usuario {
   nombre: string | null;
   apellido: string | null;
   rol: Rol;
+  /** Confirmó el mail (hace falta para inscribir). */
+  emailVerificado: boolean;
+  /** Tiene configurada la verificación en dos pasos. */
+  dosPasosActivo: boolean;
+  /** La sesión actual se abrió pasando por el segundo paso. */
+  sesionCon2fa: boolean;
 }
 
 export interface AuthRespuesta {
@@ -14,6 +20,20 @@ export interface AuthRespuesta {
   tipo: 'Bearer';
   expiraEn: string;
   usuario: Usuario;
+}
+
+/** El login respondió que falta el código de la app. */
+export interface DesafioRespuesta {
+  requiere2fa: true;
+  desafio: string;
+}
+
+export type ResultadoLogin =
+  { tipo: 'sesion'; usuario: Usuario } | { tipo: '2fa'; desafio: string };
+
+export interface Configuracion2fa {
+  secreto: string;
+  uri: string;
 }
 
 export interface RegistroDatos {

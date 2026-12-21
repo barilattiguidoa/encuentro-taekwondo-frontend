@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { autenticadoGuard, invitadoGuard, rolGuard } from './auth/guards';
+import { adminGuard, autenticadoGuard, invitadoGuard } from './auth/guards';
 
 export const routes: Routes = [
   {
@@ -18,6 +18,29 @@ export const routes: Routes = [
     canActivate: [invitadoGuard],
     title: 'Crear cuenta',
     loadComponent: () => import('./paginas/registro/registro').then((m) => m.Registro),
+  },
+  {
+    path: 'olvide',
+    canActivate: [invitadoGuard],
+    title: 'Recuperar contraseña',
+    loadComponent: () => import('./paginas/cuenta/olvide').then((m) => m.Olvide),
+  },
+  {
+    // Abierta con o sin sesión: se llega desde el link del mail.
+    path: 'restablecer',
+    title: 'Nueva contraseña',
+    loadComponent: () => import('./paginas/cuenta/restablecer').then((m) => m.Restablecer),
+  },
+  {
+    path: 'verificar-mail',
+    title: 'Confirmar mail',
+    loadComponent: () => import('./paginas/cuenta/verificar-mail').then((m) => m.VerificarMail),
+  },
+  {
+    path: 'seguridad',
+    canActivate: [autenticadoGuard],
+    title: 'Seguridad de la cuenta',
+    loadComponent: () => import('./paginas/cuenta/seguridad').then((m) => m.Seguridad),
   },
   {
     path: 'eventos',
@@ -59,7 +82,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    canActivate: [autenticadoGuard, rolGuard('ADMIN')],
+    canActivate: [autenticadoGuard, adminGuard],
     children: [
       {
         path: 'eventos',
