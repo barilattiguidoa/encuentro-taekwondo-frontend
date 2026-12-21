@@ -30,9 +30,10 @@ En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.js
 
 | Ruta | Quién | Qué hace |
 |---|---|---|
-| `/eventos`, `/eventos/:id` | Todos | Ver eventos e inscribir alumnos (formulario armado con los campos del evento). |
+| `/e/:codigo` | Todos | Link del evento que comparte el admin: única forma de entrar a un evento nuevo e inscribir alumnos. |
+| `/eventos`, `/eventos/:id` | Todos | "Eventos inscriptos": los eventos donde ya anotaste alumnos, para ver, agregar o editar inscripciones. |
 | `/alumnos` | Todos | Cargar y editar los alumnos propios. |
-| `/admin/eventos` | Admin | Crear eventos, definir los datos a pedir, abrir/cerrar la inscripción. |
+| `/admin/eventos` | Admin | Crear eventos, definir los datos a pedir, abrir/cerrar la inscripción y copiar o renovar el link del evento. |
 | `/admin/eventos/:id/inscriptos` | Admin | Lista de inscriptos y descarga a Excel (CSV). |
 | `/seguridad` | Todos | Confirmar mail y verificación en dos pasos. |
 

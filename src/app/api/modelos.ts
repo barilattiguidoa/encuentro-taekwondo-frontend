@@ -88,6 +88,8 @@ export interface EventoResumen {
 export interface EventoDetalle extends EventoResumen {
   descripcion: string | null;
   campos: Campo[];
+  /** Solo viene para el admin: es el código del link que se comparte con los instructores. */
+  codigoAcceso?: string | null;
 }
 
 export interface EventoDatos {
