@@ -67,3 +67,120 @@ button.secundario {
   padding: 0.6rem 0.8rem;
   border-radius: 6px;
 }
+.tarjeta + .tarjeta,
+.tarjeta + section,
+section + .tarjeta {
+  margin-top: 1rem;
+}
+select,
+textarea {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #c4c7cf;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: #fff;
+}
+a.boton {
+  display: inline-block;
+  padding: 0.65rem 1rem;
+  border-radius: 6px;
+  background: #c8102e;
+  color: #fff;
+  text-decoration: none;
+}
+button.neutro,
+a.boton.neutro {
+  background: #fff;
+  color: #1f2a44;
+  border: 1px solid #c4c7cf;
+}
+button.peligro {
+  background: #fff;
+  color: #b00020;
+  border: 1px solid #b00020;
+}
+button.chico,
+a.boton.chico {
+  margin-top: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.9rem;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.acciones button,
+.acciones a.boton {
+  margin-top: 0;
+}
+.acciones-fila {
+  white-space: nowrap;
+  text-align: right;
+}
+.acciones-fila > * + * {
+  margin-left: 0.4rem;
+}
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.item h3 {
+  margin: 0 0 0.25rem;
+}
+.etiqueta {
+  white-space: nowrap;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #e8eaef;
+  font-size: 0.85rem;
+}
+.etiqueta.abierto {
+  background: #dff3e4;
+  color: #186a3b;
+}
+.tabla {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e4e6eb;
+  vertical-align: top;
+}
+tr.cancelada td {
+  color: #8a8f9c;
+  text-decoration: line-through;
+}
+tr.cancelada td.acciones-fila {
+  text-decoration: none;
+}
+.exito {
+  color: #186a3b;
+}
+.descripcion {
+  white-space: pre-line;
+}
+@media (max-width: 600px) {
+  .fila {
+    grid-template-columns: 1fr;
+  }
+}

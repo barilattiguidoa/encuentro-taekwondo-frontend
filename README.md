@@ -20,8 +20,21 @@ En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.js
 - El token de acceso se guarda **solo en memoria** (nunca en localStorage). Al recargar la página
   se recupera la sesión con una cookie HttpOnly que maneja el navegador.
 - `src/app/auth/auth.interceptor.ts` agrega el token a los pedidos a `/api` y lo renueva solo cuando vence.
-- `src/app/auth/guards.ts` protege las pantallas (`autenticadoGuard`, `rolGuard('ADMIN')`). Son solo
+- `src/app/auth/guards.ts` protege las pantallas (`autenticadoGuard`, `adminGuard`). Son solo
   para la navegación: los permisos de verdad los controla el back-end.
+- Si la cuenta tiene verificación en dos pasos, `/ingresar` pide después el código de la app. Los
+  administradores tienen que activarla en `/seguridad` antes de administrar.
+- `/olvide` y `/restablecer`: recuperar la contraseña. `/verificar-mail`: confirmar el mail con el link.
+
+## Pantallas
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `/eventos`, `/eventos/:id` | Todos | Ver eventos e inscribir alumnos (formulario armado con los campos del evento). |
+| `/alumnos` | Todos | Cargar y editar los alumnos propios. |
+| `/admin/eventos` | Admin | Crear eventos, definir los datos a pedir, abrir/cerrar la inscripción. |
+| `/admin/eventos/:id/inscriptos` | Admin | Lista de inscriptos y descarga a Excel (CSV). |
+| `/seguridad` | Todos | Confirmar mail y verificación en dos pasos. |
 
 Las medidas de seguridad están explicadas en el back-end, en `docs/seguridad.md`.
 

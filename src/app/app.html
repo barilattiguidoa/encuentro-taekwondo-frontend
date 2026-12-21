@@ -1,12 +1,27 @@
 <header class="barra">
   <a routerLink="/" class="marca">{{ titulo }}</a>
   @if (auth.usuario(); as u) {
+    <nav class="menu" aria-label="Principal">
+      <a routerLink="/eventos" routerLinkActive="activo">Eventos</a>
+      <a routerLink="/alumnos" routerLinkActive="activo">Mis alumnos</a>
+      @if (u.rol === 'ADMIN') {
+        <a routerLink="/admin/eventos" routerLinkActive="activo">Administrar</a>
+      }
+    </nav>
     <span class="usuario">
-      {{ u.username }}
+      <a routerLink="/seguridad" class="cuenta" title="Seguridad de la cuenta">{{ u.username }}</a>
       <button type="button" class="secundario" (click)="auth.logout()">Salir</button>
     </span>
   }
 </header>
+@if (auth.usuario(); as u) {
+  @if (!u.emailVerificado) {
+    <p class="aviso banda" role="status">
+      Confirmá tu mail para poder inscribir alumnos: te mandamos un link a {{ u.email }}.
+      <a routerLink="/seguridad">Mandar otro</a>
+    </p>
+  }
+}
 <main class="contenedor">
   <router-outlet />
 </main>

@@ -1,0 +1,214 @@
+<section class="tarjeta">
+  <h2>{{ evento() ? 'Editar evento' : 'Crear evento' }}</h2>
+  @if (evento(); as e) {
+    <p>
+      <a [routerLink]="['/admin/eventos', e.id, 'inscriptos']"
+        >Ver inscriptos ({{ e.inscriptos }})</a
+      >
+    </p>
+  }
+  <form [formGroup]="form" (ngSubmit)="guardarDatos()" novalidate>
+    <label for="nombre">Nombre *</label>
+    <input id="nombre" formControlName="nombre" maxlength="150" />
+    @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+      <small class="error-campo">Ingresá el nombre del evento.</small>
+    }
+    <div class="fila">
+      <div>
+        <label for="tipo">Tipo *</label>
+        <select id="tipo" formControlName="tipo">
+          @for (t of tipos; track t[0]) {
+            <option [value]="t[0]">{{ t[1] }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="disciplinaId">Disciplina *</label>
+        <select id="disciplinaId" formControlName="disciplinaId">
+          @for (d of disciplinas() ?? []; track d.id) {
+            <option [ngValue]="d.id">{{ d.nombre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <label for="descripcion">Descripción</label>
+    <textarea id="descripcion" rows="4" formControlName="descripcion"></textarea>
+    <label for="lugar">Lugar</label>
+    <input id="lugar" formControlName="lugar" maxlength="200" />
+    <div class="fila">
+      <div>
+        <label for="fechaInicio">Fecha de inicio</label>
+        <input id="fechaInicio" type="date" formControlName="fechaInicio" />
+      </div>
+      <div>
+        <label for="fechaFin">Fecha de fin</label>
+        <input id="fechaFin" type="date" formControlName="fechaFin" />
+      </div>
+    </div>
+    <label for="cierreInscripcion">Cierre de inscripción</label>
+    <input id="cierreInscripcion" type="datetime-local" formControlName="cierreInscripcion" />
+    <small class="ayuda">Después de esta fecha y hora no se puede inscribir ni editar.</small>
+
+    @if (!evento() && plantillas().length > 0) {
+      <label for="plantilla">Datos a pedir de cada inscripto</label>
+      <select id="plantilla" [(ngModel)]="plantillaId" [ngModelOptions]="{ standalone: true }">
+        @for (p of plantillas(); track p.id) {
+          <option [ngValue]="p.id">Empezar con "{{ p.nombre }}"</option>
+        }
+        <option [ngValue]="null">Empezar sin campos</option>
+      </select>
+      <small class="ayuda">Después de crearlo podés agregar, quitar o cambiar los campos.</small>
+    }
+
+    <div class="acciones">
+      <button type="submit" [disabled]="enviando()">
+        {{ evento() ? 'Guardar datos' : 'Crear evento' }}
+      </button>
+      <a class="boton neutro" routerLink="/admin/eventos">Volver</a>
+    </div>
+  </form>
+</section>
+
+@if (evento(); as e) {
+  <section class="tarjeta">
+    <h3>Datos que se piden de cada inscripto</h3>
+    <p class="ayuda">
+      Los campos "de la ficha" se completan solos con los datos del alumno. Los personalizados los
+      completa el instructor al inscribir.
+    </p>
+
+    @for (c of campos(); track $index; let i = $index) {
+      <div class="campo-fila">
+        <div class="fila">
+          <div>
+            <label [for]="'etq' + i">Nombre del campo</label>
+            <input
+              [id]="'etq' + i"
+              [(ngModel)]="c.etiqueta"
+              (ngModelChange)="cambioEtiqueta(c)"
+              maxlength="100"
+              placeholder="Ej: Talle de remera"
+            />
+          </div>
+          <div>
+            <label [for]="'tipo' + i">Tipo</label>
+            <select [id]="'tipo' + i" [(ngModel)]="c.tipo" (ngModelChange)="cambioTipo(c)">
+              @for (t of tiposCampo; track t[0]) {
+                <option [value]="t[0]">{{ t[1] }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label [for]="'ficha' + i">Se toma de la ficha</label>
+            <select [id]="'ficha' + i" [(ngModel)]="c.campoAlumno">
+              <option [ngValue]="null">No (personalizado)</option>
+              @for (f of camposAlumno; track f.valor) {
+                @if (f.tipo === c.tipo) {
+                  <option [ngValue]="f.valor">{{ f.etiqueta }}</option>
+                }
+              }
+            </select>
+          </div>
+        </div>
+        @if (c.tipo === 'LISTA' && c.campoAlumno !== 'sexo') {
+          <label [for]="'op' + i">Opciones (separadas por coma)</label>
+          <input [id]="'op' + i" [(ngModel)]="c.opcionesTexto" placeholder="S, M, L, XL" />
+        }
+        @if (c.tipo === 'NUMERO') {
+          <div class="fila">
+            <div>
+              <label [for]="'min' + i">Mínimo</label>
+              <input [id]="'min' + i" type="number" [(ngModel)]="c.min" />
+            </div>
+            <div>
+              <label [for]="'max' + i">Máximo</label>
+              <input [id]="'max' + i" type="number" [(ngModel)]="c.max" />
+            </div>
+          </div>
+        }
+        <label [for]="'ayuda' + i">Ayuda para el instructor (opcional)</label>
+        <input [id]="'ayuda' + i" [(ngModel)]="c.ayuda" maxlength="255" />
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="c.obligatorio" /> Obligatorio
+        </label>
+        <div class="acciones">
+          <button type="button" class="chico neutro" (click)="mover(i, -1)" [disabled]="i === 0">
+            Subir
+          </button>
+          <button
+            type="button"
+            class="chico neutro"
+            (click)="mover(i, 1)"
+            [disabled]="i === campos().length - 1"
+          >
+            Bajar
+          </button>
+          <button type="button" class="chico peligro" (click)="quitar(i)">Quitar</button>
+        </div>
+      </div>
+    } @empty {
+      <p>Todavía no hay campos. Agregá al menos uno para poder abrir la inscripción.</p>
+    }
+
+    <p><strong>Agregar</strong></p>
+    <div class="rapidos">
+      @for (f of camposAlumno; track f.valor) {
+        @if (!yaEsta(f.valor)) {
+          <button type="button" class="chico neutro" (click)="agregarDeFicha(f.valor)">
+            + {{ f.etiqueta }}
+          </button>
+        }
+      }
+      <button type="button" class="chico" (click)="agregarPersonalizado()">
+        + Campo personalizado
+      </button>
+    </div>
+    <button type="button" (click)="guardarCampos()" [disabled]="enviando()">Guardar campos</button>
+  </section>
+
+  <section class="tarjeta">
+    <h3>Estado</h3>
+    <p>
+      Ahora:
+      <strong>{{
+        e.estado === 'ABIERTO' && !e.aceptaInscripciones ? 'Abierto, pero ya pasó el cierre' : ''
+      }}</strong>
+      @for (s of estados; track s[0]) {
+        @if (s[0] === e.estado && !(e.estado === 'ABIERTO' && !e.aceptaInscripciones)) {
+          <strong>{{ s[1] }}</strong>
+        }
+      }
+    </p>
+    <p class="ayuda">
+      En borrador los instructores no ven el evento. Abierto: pueden inscribir hasta el cierre.
+    </p>
+    <div class="acciones">
+      @for (s of estados; track s[0]) {
+        @if (s[0] !== e.estado) {
+          <button
+            type="button"
+            class="chico neutro"
+            (click)="cambiarEstado(s[0])"
+            [disabled]="enviando()"
+          >
+            Pasar a "{{ s[1] }}"
+          </button>
+        }
+      }
+    </div>
+    @if (e.inscriptos === 0) {
+      <div class="acciones">
+        <button type="button" class="peligro" (click)="borrar()" [disabled]="enviando()">
+          Borrar evento
+        </button>
+      </div>
+    }
+  </section>
+}
+
+@if (mensaje()) {
+  <p class="exito" role="status">{{ mensaje() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

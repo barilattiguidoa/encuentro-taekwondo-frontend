@@ -5,6 +5,10 @@ import { AuthService } from './auth.service';
 
 const RUTAS_DE_AUTH = [
   '/api/auth/login',
+  '/api/auth/login/2fa',
+  '/api/auth/verificar-mail',
+  '/api/auth/olvide',
+  '/api/auth/restablecer',
   '/api/auth/registro',
   '/api/auth/refresh',
   '/api/auth/logout',

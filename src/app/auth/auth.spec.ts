@@ -19,6 +19,9 @@ function respuesta(token: string): AuthRespuesta {
       nombre: 'Ana',
       apellido: null,
       rol: 'INSTRUCTOR',
+      emailVerificado: true,
+      dosPasosActivo: false,
+      sesionCon2fa: false,
     },
   };
 }
@@ -98,6 +101,21 @@ describe('Autenticación', () => {
     api.expectOne('/api/eventos').flush(null, { status: 401, statusText: 'Unauthorized' });
     api.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(auth.logueado()).toBe(false);
+  });
+
+  it('si la cuenta tiene 2FA, no abre la sesión hasta recibir el código', () => {
+    let resultado: unknown;
+    auth.login('jefe', 'una frase segura').subscribe((r) => (resultado = r));
+    api.expectOne('/api/auth/login').flush({ requiere2fa: true, desafio: 'abc' });
+    expect(resultado).toEqual({ tipo: '2fa', desafio: 'abc' });
+    expect(auth.logueado()).toBe(false);
+
+    auth.login2fa('abc', '123456').subscribe();
+    const pedido = api.expectOne('/api/auth/login/2fa');
+    expect(pedido.request.body).toEqual({ desafio: 'abc', codigo: '123456' });
+    expect(pedido.request.headers.has('Authorization')).toBe(false);
+    pedido.flush(respuesta('token-2fa'));
+    expect(auth.tokenDeAcceso()).toBe('token-2fa');
   });
 
   it('no permite redirigir a otro sitio después del login', () => {
