@@ -7,7 +7,7 @@ import { leerError } from '../../auth/errores';
 import { fecha, fechaHora } from '../../compartido/formato';
 
 /**
- * "Eventos inscriptos": los eventos donde el instructor ya anotó alumnos. A un evento nuevo se
+ * "Eventos inscriptos": los eventos cuyo link abrió el instructor. A un evento nuevo se
  * entra solamente con el link que comparte el organizador.
  */
 @Component({
@@ -63,8 +63,8 @@ import { fecha, fechaHora } from '../../compartido/formato';
     } @empty {
       @if (!cargando()) {
         <p class="tarjeta">
-          Todavía no inscribiste alumnos en ningún evento. Para anotarte, abrí el link del evento
-          que te pasó el organizador.
+          Todavía no tenés eventos. Para sumar uno, abrí el link del evento que te pasó el
+          organizador.
         </p>
       }
     }

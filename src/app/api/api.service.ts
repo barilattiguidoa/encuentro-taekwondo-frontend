@@ -30,15 +30,15 @@ export class ApiService {
   }
 
   // ===== Eventos (instructor) =====
-  // A un evento se entra con el link del admin (código) o porque ya inscribiste alumnos en él.
+  // A un evento se entra con el link del admin (código); abrirlo lo suma a la lista del instructor.
 
-  /** "Eventos inscriptos": donde el instructor ya anotó al menos a un alumno. */
+  /** "Eventos inscriptos": los eventos cuyo link abrió el instructor. */
   eventosInscriptos(): Observable<EventoResumen[]> {
     return this.http.get<EventoResumen[]>('/api/eventos/inscriptos');
   }
-  /** Abre el evento con el código del link que compartió el admin. */
+  /** Abre el evento con el código del link y lo suma a "Eventos inscriptos" del instructor. */
   eventoPorCodigo(codigo: string): Observable<EventoDetalle> {
-    return this.http.get<EventoDetalle>(`/api/eventos/acceso/${encodeURIComponent(codigo)}`);
+    return this.http.post<EventoDetalle>(`/api/eventos/acceso/${encodeURIComponent(codigo)}`, {});
   }
   evento(id: number): Observable<EventoDetalle> {
     return this.http.get<EventoDetalle>(`/api/eventos/${id}`);
