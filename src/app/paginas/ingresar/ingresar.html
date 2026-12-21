@@ -1,0 +1,36 @@
+<section class="tarjeta">
+  <h2>Ingresar</h2>
+
+  @if (aviso) {
+    <p class="aviso">{{ aviso }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+    <label for="usuario">Mail o usuario</label>
+    <input id="usuario" formControlName="usuario" autocomplete="username" />
+    @if (form.controls.usuario.touched && form.controls.usuario.invalid) {
+      <small class="error-campo">Ingresá tu mail o usuario.</small>
+    }
+
+    <label for="password">Contraseña</label>
+    <input
+      id="password"
+      type="password"
+      formControlName="password"
+      autocomplete="current-password"
+    />
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <small class="error-campo">Ingresá tu contraseña.</small>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Ingresando...' : 'Ingresar' }}
+    </button>
+  </form>
+
+  <p>¿No tenés cuenta? <a routerLink="/registro">Registrate</a></p>
+</section>

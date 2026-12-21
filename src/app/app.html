@@ -1,6 +1,12 @@
+<header class="barra">
+  <a routerLink="/" class="marca">{{ titulo }}</a>
+  @if (auth.usuario(); as u) {
+    <span class="usuario">
+      {{ u.username }}
+      <button type="button" class="secundario" (click)="auth.logout()">Salir</button>
+    </span>
+  }
+</header>
 <main class="contenedor">
-  <h1>{{ titulo }}</h1>
-  <p>Torneos, encuentros, seminarios y cursos de Taekwon-do ITF.</p>
-  <p class="estado">API: <strong>{{ estadoApi() }}</strong></p>
   <router-outlet />
 </main>
