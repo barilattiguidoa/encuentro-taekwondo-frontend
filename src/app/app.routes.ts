@@ -55,7 +55,7 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Eventos inscriptos',
+        title: 'Eventos disponibles',
         loadComponent: () => import('./paginas/eventos/eventos').then((m) => m.Eventos),
       },
       {

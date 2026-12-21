@@ -1,7 +1,13 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormGroup, FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { forkJoin, map, switchMap } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin, map, Observable, switchMap } from 'rxjs';
+import {
+  camposAlumnoNuevo,
+  datosEscritosAMano,
+  erroresAlumnoNuevo,
+  separarAlumnoNuevo,
+} from '../../compartido/alumno-nuevo';
 import { ApiService } from '../../api/api.service';
 import {
   Alumno,
@@ -20,11 +26,11 @@ import { fecha, fechaHora, valorDeCampo } from '../../compartido/formato';
 
 /**
  * Detalle de un evento: el instructor inscribe alumnos y ve, edita o cancela sus inscripciones.
- * Se abre desde el link del admin (/e/:codigo) o desde "Eventos inscriptos" (/eventos/:id).
+ * Se abre desde el link del admin (/e/:codigo) o desde "Eventos disponibles" (/eventos/:id).
  */
 @Component({
   selector: 'app-evento-detalle',
-  imports: [FormsModule, RouterLink, CamposDinamicos],
+  imports: [FormsModule, CamposDinamicos],
   template: `
     @if (evento(); as e) {
       <section class="tarjeta">
@@ -56,29 +62,44 @@ import { fecha, fechaHora, valorDeCampo } from '../../compartido/formato';
             {{ editando() ? 'Editar inscripción de ' + editando()!.alumno : 'Inscribir alumno' }}
           </h3>
           @if (!editando()) {
-            @if (disponibles().length === 0) {
-              <p>
-                @if (alumnos().length === 0) {
-                  Primero <a routerLink="/alumnos/nuevo">cargá a tus alumnos</a>.
-                } @else {
-                  Todos tus alumnos ya están inscriptos.
-                }
+            <label for="alumno">Alumno</label>
+            <select id="alumno" [ngModel]="alumnoId()" (ngModelChange)="elegirAlumno($event)">
+              <option [ngValue]="null">Elegí un alumno</option>
+              <option [ngValue]="NUEVO">+ Alumno nuevo (no está en Mis alumnos)</option>
+              @for (a of disponibles(); track a.id) {
+                <option [ngValue]="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
+              }
+            </select>
+            @if (alumnoId() === NUEVO) {
+              <p class="ayuda">
+                Cargá los datos del alumno: queda guardado en Mis alumnos. Nombre, apellido y
+                documento son obligatorios, y también los datos que el evento pide como
+                obligatorios.
               </p>
-            } @else {
-              <label for="alumno">Alumno</label>
-              <select id="alumno" [ngModel]="alumnoId()" (ngModelChange)="elegirAlumno($event)">
-                <option [ngValue]="null">Elegí un alumno</option>
-                @for (a of disponibles(); track a.id) {
-                  <option [ngValue]="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
-                }
-              </select>
             }
+          }
+          @if (documentoPropio(); as dp) {
+            <div class="aviso" role="alert">
+              <p>{{ dp.mensaje }}</p>
+              <div class="acciones">
+                <button type="button" class="chico" (click)="usarDatosCargados()">
+                  Usar los datos ya cargados
+                </button>
+                <button type="button" class="chico neutro" (click)="inscribirConLoEscrito()">
+                  Inscribirlo con los datos que escribí
+                </button>
+              </div>
+              <small class="ayuda">
+                Con los datos que escribiste se inscribe a {{ dp.alumno }} en este evento, sin
+                cambiar su ficha.
+              </small>
+            </div>
           }
           @if (formulario(); as f) {
             <form (ngSubmit)="guardar()" novalidate>
               <app-campos-dinamicos
                 [grupo]="f"
-                [campos]="e.campos"
+                [campos]="camposFormulario()"
                 [graduaciones]="graduaciones()"
                 [errores]="erroresCampos()"
               />
@@ -169,6 +190,15 @@ export class EventoDetalle implements OnInit {
   protected readonly erroresCampos = signal<Record<string, string>>({});
   protected readonly mensaje = signal<string | null>(null);
 
+  /** Valor del selector para "Alumno nuevo". */
+  protected readonly NUEVO = -1;
+  /** Si el documento del alumno nuevo ya es de un alumno propio: qué alumno es. */
+  protected readonly documentoPropio = signal<{
+    alumnoId: number;
+    alumno: string;
+    mensaje: string;
+  } | null>(null);
+
   protected readonly tipos = TIPOS_EVENTO;
   protected readonly fecha = fecha;
   protected readonly fechaHora = fechaHora;
@@ -177,6 +207,15 @@ export class EventoDetalle implements OnInit {
   protected readonly graduaciones = computed(
     () => this.disciplinas().find((d) => d.id === this.evento()?.disciplinaId)?.graduaciones ?? [],
   );
+  /** Para un alumno nuevo: su ficha y los datos propios del evento. Si no, los del evento. */
+  protected readonly camposFormulario = computed(() => {
+    const e = this.evento();
+    if (!e) return [];
+    return this.alumnoId() === this.NUEVO && !this.editando()
+      ? camposAlumnoNuevo(e.campos)
+      : e.campos;
+  });
+
   /** Alumnos que todavía no están inscriptos (o cuya inscripción se canceló). */
   protected readonly disponibles = computed(() => {
     const activos = new Set(
@@ -216,9 +255,16 @@ export class EventoDetalle implements OnInit {
     this.mensaje.set(null);
     this.error.set(null);
     this.erroresCampos.set({});
+    this.documentoPropio.set(null);
     const evento = this.evento();
     if (!alumnoId || !evento) {
       this.formulario.set(null);
+      return;
+    }
+    if (alumnoId === this.NUEVO) {
+      this.formulario.set(
+        crearFormularioCampos(camposAlumnoNuevo(evento.campos), {}, this.graduaciones()),
+      );
       return;
     }
     this.api.precarga(evento.id, alumnoId, this.codigo()).subscribe({
@@ -252,20 +298,63 @@ export class EventoDetalle implements OnInit {
     this.erroresCampos.set({});
     const datos = valoresDelFormulario(f);
     const editando = this.editando();
-    const pedido = editando
-      ? this.api.actualizarInscripcion(editando.id, datos)
-      : this.api.inscribir(evento.id, alumnoId, datos, this.codigo());
+    const nuevo = !editando && alumnoId === this.NUEVO;
+    let pedido;
+    if (editando) {
+      pedido = this.api.actualizarInscripcion(editando.id, datos);
+    } else if (nuevo) {
+      const partes = separarAlumnoNuevo(datos, evento.disciplinaId);
+      pedido = this.api.inscribirNuevo(evento.id, partes.alumno, partes.datos, this.codigo());
+    } else {
+      pedido = this.api.inscribir(evento.id, alumnoId, datos, this.codigo());
+    }
+    this.enviar(pedido, editando ? 'Inscripción actualizada.' : null, nuevo);
+  }
+
+  /** El documento ya era de un alumno propio: se pasa a ese alumno con los datos de su ficha. */
+  protected usarDatosCargados(): void {
+    const dp = this.documentoPropio();
+    if (dp) this.elegirAlumno(dp.alumnoId);
+  }
+
+  /** El documento ya era de un alumno propio: se lo inscribe con lo escrito, sin tocar su ficha. */
+  protected inscribirConLoEscrito(): void {
+    const dp = this.documentoPropio();
+    const f = this.formulario();
+    const evento = this.evento();
+    if (!dp || !f || !evento || this.enviando()) return;
+    this.enviando.set(true);
+    this.error.set(null);
+    const datos = datosEscritosAMano(valoresDelFormulario(f), evento.campos);
+    this.enviar(this.api.inscribir(evento.id, dp.alumnoId, datos, this.codigo()), null, true);
+  }
+
+  private enviar(pedido: Observable<Inscripcion>, mensaje: string | null, nuevo: boolean): void {
+    const evento = this.evento()!;
     pedido.subscribe({
       next: (insc) => {
         this.inscripciones.update((lista) => [...lista.filter((x) => x.id !== insc.id), insc]);
         this.limpiar();
-        this.mensaje.set(editando ? 'Inscripción actualizada.' : `${insc.alumno} quedó inscripto.`);
+        this.mensaje.set(mensaje ?? `${insc.alumno} quedó inscripto.`);
         this.enviando.set(false);
+        // Un alumno nuevo quedó en "Mis alumnos": se actualiza la lista.
+        if (nuevo) this.api.alumnos().subscribe((a) => this.alumnos.set(a));
       },
       error: (e) => {
-        const { mensaje, campos } = leerError(e);
-        this.error.set(mensaje);
-        this.erroresCampos.set(campos);
+        const { mensaje: msj, campos } = leerError(e);
+        const cuerpo = e instanceof HttpErrorResponse ? e.error : null;
+        if (nuevo && cuerpo?.motivo === 'DOCUMENTO_PROPIO') {
+          this.documentoPropio.set({
+            alumnoId: cuerpo.alumnoId,
+            alumno: cuerpo.alumno,
+            mensaje: msj,
+          });
+        } else {
+          this.error.set(msj);
+        }
+        this.erroresCampos.set(
+          this.alumnoId() === this.NUEVO ? erroresAlumnoNuevo(campos, evento.campos) : campos,
+        );
         this.enviando.set(false);
       },
     });
@@ -283,6 +372,7 @@ export class EventoDetalle implements OnInit {
   }
 
   protected limpiar(): void {
+    this.documentoPropio.set(null);
     this.editando.set(null);
     this.alumnoId.set(null);
     this.formulario.set(null);

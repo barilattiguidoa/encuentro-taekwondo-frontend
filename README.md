@@ -28,14 +28,14 @@ En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.js
 
 ## Pantallas
 
-| Ruta | Quién | Qué hace |
-|---|---|---|
-| `/e/:codigo` | Todos | Link del evento que comparte el admin: única forma de entrar a un evento nuevo e inscribir alumnos. |
-| `/eventos`, `/eventos/:id` | Todos | "Eventos inscriptos": los eventos donde ya anotaste alumnos, para ver, agregar o editar inscripciones. |
-| `/alumnos` | Todos | Cargar y editar los alumnos propios. |
-| `/admin/eventos` | Admin | Crear eventos, definir los datos a pedir, abrir/cerrar la inscripción y copiar o renovar el link del evento. |
-| `/admin/eventos/:id/inscriptos` | Admin | Lista de inscriptos y descarga a Excel (CSV). |
-| `/seguridad` | Todos | Confirmar mail y verificación en dos pasos. |
+| Ruta                            | Quién | Qué hace                                                                                                                                                       |
+| ------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/e/:codigo`                    | Todos | Link del evento que comparte el admin: única forma de entrar a un evento nuevo e inscribir alumnos.                                                            |
+| `/eventos`, `/eventos/:id`      | Todos | "Eventos disponibles": los eventos cuyo link ya abriste, para inscribir alumnos (también alumnos nuevos que no estaban cargados) y ver o editar inscripciones. |
+| `/alumnos`                      | Todos | Cargar y editar los alumnos propios.                                                                                                                           |
+| `/admin/eventos`                | Admin | Crear eventos, definir los datos a pedir, abrir/cerrar la inscripción y copiar o renovar el link del evento.                                                   |
+| `/admin/eventos/:id/inscriptos` | Admin | Lista de inscriptos y descarga a Excel (CSV).                                                                                                                  |
+| `/seguridad`                    | Todos | Confirmar mail y verificación en dos pasos.                                                                                                                    |
 
 Las medidas de seguridad están explicadas en el back-end, en `docs/seguridad.md`.
 

@@ -2,7 +2,7 @@
   <a routerLink="/" class="marca">{{ titulo }}</a>
   @if (auth.usuario(); as u) {
     <nav class="menu" aria-label="Principal">
-      <a routerLink="/eventos" routerLinkActive="activo">Eventos inscriptos</a>
+      <a routerLink="/eventos" routerLinkActive="activo">Eventos disponibles</a>
       <a routerLink="/alumnos" routerLinkActive="activo">Mis alumnos</a>
       @if (u.rol === 'ADMIN') {
         <a routerLink="/admin/eventos" routerLinkActive="activo">Administrar</a>
@@ -17,7 +17,7 @@
 @if (auth.usuario(); as u) {
   @if (!u.emailVerificado) {
     <p class="aviso banda" role="status">
-      Confirmá tu mail para poder inscribir alumnos: te mandamos un link a {{ u.email }}.
+      Confirmá tu mail: te mandamos un link a {{ u.email }}.
       <a routerLink="/seguridad">Mandar otro</a>
     </p>
   }
