@@ -237,6 +237,46 @@ export class EventoEditor implements OnInit {
     );
   }
 
+  // ===== Link para compartir =====
+
+  protected readonly confirmarLinkNuevo = signal(false);
+
+  protected linkDe(codigo: string): string {
+    return `${window.location.origin}/e/${codigo}`;
+  }
+
+  protected seleccionar(ev: FocusEvent): void {
+    (ev.target as HTMLInputElement).select();
+  }
+
+  protected copiarLink(codigo: string): void {
+    navigator.clipboard?.writeText(this.linkDe(codigo)).then(
+      () => this.mensaje.set('Link copiado.'),
+      () => this.error.set('No se pudo copiar: seleccioná el link y copialo a mano.'),
+    );
+  }
+
+  /** Por si el link se compartió donde no debía: el anterior deja de funcionar. */
+  protected regenerarLink(): void {
+    const evento = this.evento();
+    if (!evento || this.enviando()) return;
+    this.enviando.set(true);
+    this.error.set(null);
+    this.api.regenerarLink(evento.id).subscribe({
+      next: (e) => {
+        // Solo actualiza el evento: no pisa cambios sin guardar del formulario.
+        this.evento.set(e);
+        this.confirmarLinkNuevo.set(false);
+        this.mensaje.set('Link nuevo generado. El anterior ya no funciona.');
+        this.enviando.set(false);
+      },
+      error: (err) => {
+        this.error.set(leerError(err).mensaje);
+        this.enviando.set(false);
+      },
+    });
+  }
+
   // ===== Estado =====
 
   protected cambiarEstado(estado: EstadoEvento): void {

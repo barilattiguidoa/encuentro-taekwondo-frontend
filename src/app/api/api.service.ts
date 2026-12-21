@@ -30,16 +30,26 @@ export class ApiService {
   }
 
   // ===== Eventos (instructor) =====
-  eventos(): Observable<EventoResumen[]> {
-    return this.http.get<EventoResumen[]>('/api/eventos');
+  // A un evento se entra con el link del admin (código) o porque ya inscribiste alumnos en él.
+
+  /** "Eventos inscriptos": donde el instructor ya anotó al menos a un alumno. */
+  eventosInscriptos(): Observable<EventoResumen[]> {
+    return this.http.get<EventoResumen[]>('/api/eventos/inscriptos');
+  }
+  /** Abre el evento con el código del link que compartió el admin. */
+  eventoPorCodigo(codigo: string): Observable<EventoDetalle> {
+    return this.http.get<EventoDetalle>(`/api/eventos/acceso/${encodeURIComponent(codigo)}`);
   }
   evento(id: number): Observable<EventoDetalle> {
     return this.http.get<EventoDetalle>(`/api/eventos/${id}`);
   }
-  precarga(eventoId: number, alumnoId: number): Observable<DatosInscripcion> {
-    return this.http.get<DatosInscripcion>(`/api/eventos/${eventoId}/precarga`, {
-      params: { alumnoId },
-    });
+  precarga(
+    eventoId: number,
+    alumnoId: number,
+    codigo?: string | null,
+  ): Observable<DatosInscripcion> {
+    const params: Record<string, string | number> = codigo ? { alumnoId, codigo } : { alumnoId };
+    return this.http.get<DatosInscripcion>(`/api/eventos/${eventoId}/precarga`, { params });
   }
 
   // ===== Alumnos =====
@@ -60,10 +70,16 @@ export class ApiService {
   }
 
   // ===== Inscripciones =====
-  inscribir(eventoId: number, alumnoId: number, datos: DatosInscripcion): Observable<Inscripcion> {
+  inscribir(
+    eventoId: number,
+    alumnoId: number,
+    datos: DatosInscripcion,
+    codigo?: string | null,
+  ): Observable<Inscripcion> {
     return this.http.post<Inscripcion>(`/api/eventos/${eventoId}/inscripciones`, {
       alumnoId,
       datos,
+      codigo: codigo ?? null,
     });
   }
   misInscripciones(eventoId?: number): Observable<Inscripcion[]> {
@@ -96,6 +112,10 @@ export class ApiService {
   }
   cambiarEstado(id: number, estado: EstadoEvento): Observable<EventoDetalle> {
     return this.http.put<EventoDetalle>(`/api/admin/eventos/${id}/estado`, { estado });
+  }
+  /** Genera un link nuevo para el evento: el anterior deja de funcionar. */
+  regenerarLink(id: number): Observable<EventoDetalle> {
+    return this.http.post<EventoDetalle>(`/api/admin/eventos/${id}/codigo-acceso`, {});
   }
   borrarEvento(id: number): Observable<void> {
     return this.http.delete<void>(`/api/admin/eventos/${id}`);

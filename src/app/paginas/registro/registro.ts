@@ -6,7 +6,8 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { rutaInternaSegura } from '../../auth/guards';
 import { AuthService } from '../../auth/auth.service';
 import { leerError } from '../../auth/errores';
 
@@ -30,6 +31,7 @@ function passwordsIguales(grupo: AbstractControl): ValidationErrors | null {
 export class Registro {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
 
   protected readonly largoMinimo = LARGO_MINIMO_PASSWORD;
   protected readonly form = inject(NonNullableFormBuilder).group(
@@ -69,7 +71,11 @@ export class Registro {
     this.erroresServidor.set({});
     const { repetir: _, ...datos } = this.form.getRawValue();
     this.auth.registrar(datos).subscribe({
-      next: () => this.router.navigateByUrl('/'),
+      // Si llegó desde el link de un evento, vuelve ahí.
+      next: () =>
+        this.router.navigateByUrl(
+          rutaInternaSegura(this.ruta.snapshot.queryParamMap.get('volver')),
+        ),
       error: (e) => {
         const { mensaje, campos } = leerError(e);
         this.error.set(mensaje);

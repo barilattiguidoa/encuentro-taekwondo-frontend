@@ -1,16 +1,36 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../api/api.service';
 import { ESTADOS_EVENTO, EventoResumen, TIPOS_EVENTO } from '../../api/modelos';
 import { leerError } from '../../auth/errores';
 import { fecha, fechaHora } from '../../compartido/formato';
 
-/** Eventos publicados, para que el instructor elija dónde inscribir. */
+/**
+ * "Eventos inscriptos": los eventos donde el instructor ya anotó alumnos. A un evento nuevo se
+ * entra solamente con el link que comparte el organizador.
+ */
 @Component({
   selector: 'app-eventos',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   template: `
-    <h2>Eventos</h2>
+    <h2>Eventos inscriptos</h2>
+    <form class="tarjeta" (ngSubmit)="abrirLink()" novalidate>
+      <label for="link">¿Te pasaron el link de un evento?</label>
+      <div class="abrir-link">
+        <input
+          id="link"
+          name="link"
+          [(ngModel)]="link"
+          placeholder="Pegá el link acá"
+          autocomplete="off"
+        />
+        <button type="submit">Abrir</button>
+      </div>
+      @if (linkInvalido()) {
+        <small class="error-campo">Eso no parece un link de evento.</small>
+      }
+    </form>
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
@@ -42,13 +62,19 @@ import { fecha, fechaHora } from '../../compartido/formato';
       </article>
     } @empty {
       @if (!cargando()) {
-        <p class="tarjeta">Todavía no hay eventos publicados.</p>
+        <p class="tarjeta">
+          Todavía no inscribiste alumnos en ningún evento. Para anotarte, abrí el link del evento
+          que te pasó el organizador.
+        </p>
       }
     }
   `,
 })
 export class Eventos {
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  protected link = '';
+  protected readonly linkInvalido = signal(false);
   protected readonly eventos = signal<EventoResumen[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -58,7 +84,7 @@ export class Eventos {
   protected readonly fechaHora = fechaHora;
 
   constructor() {
-    this.api.eventos().subscribe({
+    this.api.eventosInscriptos().subscribe({
       next: (e) => {
         // Primero los que aceptan inscripciones.
         this.eventos.set(
@@ -72,4 +98,17 @@ export class Eventos {
       },
     });
   }
+
+  /** Acepta el link entero (https://.../e/CODIGO) o solo el código. */
+  protected abrirLink(): void {
+    const codigo = codigoDelLink(this.link);
+    this.linkInvalido.set(!codigo);
+    if (codigo) this.router.navigate(['/e', codigo]);
+  }
+}
+
+export function codigoDelLink(texto: string): string | null {
+  const limpio = texto.trim();
+  const m = limpio.match(/\/e\/([A-Za-z0-9_-]+)/) ?? limpio.match(/^([A-Za-z0-9_-]{20,64})$/);
+  return m ? m[1] : null;
 }

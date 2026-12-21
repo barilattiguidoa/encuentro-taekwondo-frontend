@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, map, switchMap } from 'rxjs';
 import { ApiService } from '../../api/api.service';
 import {
   Alumno,
@@ -18,7 +18,10 @@ import {
 } from '../../compartido/campos-dinamicos';
 import { fecha, fechaHora, valorDeCampo } from '../../compartido/formato';
 
-/** Detalle de un evento: el instructor inscribe alumnos y ve, edita o cancela sus inscripciones. */
+/**
+ * Detalle de un evento: el instructor inscribe alumnos y ve, edita o cancela sus inscripciones.
+ * Se abre desde el link del admin (/e/:codigo) o desde "Eventos inscriptos" (/eventos/:id).
+ */
 @Component({
   selector: 'app-evento-detalle',
   imports: [FormsModule, RouterLink, CamposDinamicos],
@@ -149,7 +152,10 @@ import { fecha, fechaHora, valorDeCampo } from '../../compartido/formato';
 })
 export class EventoDetalle implements OnInit {
   private readonly api = inject(ApiService);
-  readonly id = input.required<string>();
+  /** Viene de /eventos/:id (ya tiene inscriptos en el evento). */
+  readonly id = input<string>();
+  /** Viene de /e/:codigo (el link que compartió el admin). */
+  readonly codigo = input<string>();
 
   protected readonly evento = signal<Evento | null>(null);
   protected readonly alumnos = signal<Alumno[]>([]);
@@ -182,21 +188,27 @@ export class EventoDetalle implements OnInit {
   });
 
   ngOnInit(): void {
-    const id = Number(this.id());
-    forkJoin({
-      evento: this.api.evento(id),
-      alumnos: this.api.alumnos(),
-      inscripciones: this.api.misInscripciones(id),
-      disciplinas: this.api.disciplinas(),
-    }).subscribe({
-      next: (r) => {
-        this.evento.set(r.evento);
-        this.alumnos.set(r.alumnos);
-        this.inscripciones.set(r.inscripciones);
-        this.disciplinas.set(r.disciplinas);
-      },
-      error: (e) => this.error.set(leerError(e).mensaje),
-    });
+    const codigo = this.codigo();
+    const evento$ = codigo ? this.api.eventoPorCodigo(codigo) : this.api.evento(Number(this.id()));
+    evento$
+      .pipe(
+        switchMap((evento) =>
+          forkJoin({
+            alumnos: this.api.alumnos(),
+            inscripciones: this.api.misInscripciones(evento.id),
+            disciplinas: this.api.disciplinas(),
+          }).pipe(map((r) => ({ ...r, evento }))),
+        ),
+      )
+      .subscribe({
+        next: (r) => {
+          this.evento.set(r.evento);
+          this.alumnos.set(r.alumnos);
+          this.inscripciones.set(r.inscripciones);
+          this.disciplinas.set(r.disciplinas);
+        },
+        error: (e) => this.error.set(leerError(e).mensaje),
+      });
   }
 
   protected elegirAlumno(alumnoId: number | null): void {
@@ -209,7 +221,7 @@ export class EventoDetalle implements OnInit {
       this.formulario.set(null);
       return;
     }
-    this.api.precarga(evento.id, alumnoId).subscribe({
+    this.api.precarga(evento.id, alumnoId, this.codigo()).subscribe({
       next: (valores) =>
         this.formulario.set(crearFormularioCampos(evento.campos, valores, this.graduaciones())),
       error: (e) => this.error.set(leerError(e).mensaje),
@@ -242,7 +254,7 @@ export class EventoDetalle implements OnInit {
     const editando = this.editando();
     const pedido = editando
       ? this.api.actualizarInscripcion(editando.id, datos)
-      : this.api.inscribir(evento.id, alumnoId, datos);
+      : this.api.inscribir(evento.id, alumnoId, datos, this.codigo());
     pedido.subscribe({
       next: (insc) => {
         this.inscripciones.update((lista) => [...lista.filter((x) => x.id !== insc.id), insc]);

@@ -2,7 +2,7 @@
   <a routerLink="/" class="marca">{{ titulo }}</a>
   @if (auth.usuario(); as u) {
     <nav class="menu" aria-label="Principal">
-      <a routerLink="/eventos" routerLinkActive="activo">Eventos</a>
+      <a routerLink="/eventos" routerLinkActive="activo">Eventos inscriptos</a>
       <a routerLink="/alumnos" routerLinkActive="activo">Mis alumnos</a>
       @if (u.rol === 'ADMIN') {
         <a routerLink="/admin/eventos" routerLinkActive="activo">Administrar</a>

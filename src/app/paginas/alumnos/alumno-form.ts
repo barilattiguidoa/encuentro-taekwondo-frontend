@@ -32,8 +32,12 @@ import { leerError } from '../../auth/errores';
         </div>
         <div class="fila">
           <div>
-            <label for="documento">Documento</label>
+            <label for="documento">Documento *</label>
             <input id="documento" formControlName="documento" maxlength="30" />
+            @if (invalido('documento')) {
+              <small class="error-campo">Ingresá el documento.</small>
+            }
+            <small class="ayuda">No se puede repetir: cada alumno se carga una sola vez.</small>
           </div>
           <div>
             <label for="fechaNacimiento">Fecha de nacimiento</label>
@@ -119,7 +123,7 @@ export class AlumnoForm implements OnInit {
   protected readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(100)]],
     apellido: ['', [Validators.required, Validators.maxLength(100)]],
-    documento: [''],
+    documento: ['', [Validators.required, Validators.maxLength(30)]],
     fechaNacimiento: [''],
     sexo: [''],
     disciplinaId: this.fb.control<number | null>(null),
@@ -166,7 +170,7 @@ export class AlumnoForm implements OnInit {
     });
   }
 
-  protected invalido(campo: 'nombre' | 'apellido'): boolean {
+  protected invalido(campo: 'nombre' | 'apellido' | 'documento'): boolean {
     const c = this.form.controls[campo];
     return c.touched && c.invalid;
   }

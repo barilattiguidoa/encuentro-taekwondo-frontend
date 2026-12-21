@@ -12,8 +12,11 @@ import { AuthService } from '../../auth/auth.service';
         <p>
           Ingresaste como <strong>{{ u.rol === 'ADMIN' ? 'administrador' : 'instructor' }}</strong>.
         </p>
+        <p class="ayuda">
+          Para anotar alumnos en un evento nuevo, abrí el link que te pasó el organizador.
+        </p>
         <div class="acciones">
-          <a class="boton" routerLink="/eventos">Ver eventos e inscribir</a>
+          <a class="boton" routerLink="/eventos">Eventos inscriptos</a>
           <a class="boton neutro" routerLink="/alumnos">Mis alumnos</a>
           @if (u.rol === 'ADMIN') {
             <a class="boton neutro" routerLink="/admin/eventos">Administrar eventos</a>

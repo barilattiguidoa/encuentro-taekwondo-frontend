@@ -6,6 +6,55 @@
         >Ver inscriptos ({{ e.inscriptos }})</a
       >
     </p>
+    @if (e.codigoAcceso) {
+      <div class="link-evento">
+        <label for="linkEvento">Link para que los instructores se inscriban</label>
+        <div class="fila">
+          <input
+            id="linkEvento"
+            readonly
+            [value]="linkDe(e.codigoAcceso)"
+            (focus)="seleccionar($event)"
+          />
+          <div>
+            <button type="button" class="neutro" (click)="copiarLink(e.codigoAcceso)">
+              Copiar
+            </button>
+          </div>
+        </div>
+        <small class="ayuda">
+          El evento no aparece en ninguna lista: solo entra quien tiene este link. Los instructores
+          que ya inscribieron alumnos lo ven en "Eventos inscriptos".
+          @if (e.estado === 'BORRADOR') {
+            Mientras esté en borrador, el link no abre nada.
+          }
+        </small>
+        @if (confirmarLinkNuevo()) {
+          <p class="aviso">
+            El link actual va a dejar de funcionar. Los que ya inscribieron alumnos siguen entrando.
+          </p>
+          <div class="acciones">
+            <button
+              type="button"
+              class="chico peligro"
+              (click)="regenerarLink()"
+              [disabled]="enviando()"
+            >
+              Sí, generar link nuevo
+            </button>
+            <button type="button" class="chico neutro" (click)="confirmarLinkNuevo.set(false)">
+              No
+            </button>
+          </div>
+        } @else {
+          <div class="acciones">
+            <button type="button" class="chico neutro" (click)="confirmarLinkNuevo.set(true)">
+              Generar link nuevo
+            </button>
+          </div>
+        }
+      </div>
+    }
   }
   <form [formGroup]="form" (ngSubmit)="guardarDatos()" novalidate>
     <label for="nombre">Nombre *</label>
@@ -180,7 +229,8 @@
       }
     </p>
     <p class="ayuda">
-      En borrador los instructores no ven el evento. Abierto: pueden inscribir hasta el cierre.
+      En borrador nadie ve el evento, ni con el link. Abierto: los que tienen el link pueden
+      inscribir hasta el cierre.
     </p>
     <div class="acciones">
       @for (s of estados; track s[0]) {

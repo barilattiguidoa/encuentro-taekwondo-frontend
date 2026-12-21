@@ -43,12 +43,19 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/cuenta/seguridad').then((m) => m.Seguridad),
   },
   {
+    // Link que comparte el admin para que los instructores entren al evento.
+    path: 'e/:codigo',
+    canActivate: [autenticadoGuard],
+    title: 'Evento',
+    loadComponent: () => import('./paginas/eventos/evento-detalle').then((m) => m.EventoDetalle),
+  },
+  {
     path: 'eventos',
     canActivate: [autenticadoGuard],
     children: [
       {
         path: '',
-        title: 'Eventos',
+        title: 'Eventos inscriptos',
         loadComponent: () => import('./paginas/eventos/eventos').then((m) => m.Eventos),
       },
       {
