@@ -14,6 +14,17 @@ Necesitás Node 22.
 
 En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.json`.
 
+## Login y sesión
+
+- `/registro`: alta de instructores. `/ingresar`: login con mail o usuario.
+- El token de acceso se guarda **solo en memoria** (nunca en localStorage). Al recargar la página
+  se recupera la sesión con una cookie HttpOnly que maneja el navegador.
+- `src/app/auth/auth.interceptor.ts` agrega el token a los pedidos a `/api` y lo renueva solo cuando vence.
+- `src/app/auth/guards.ts` protege las pantallas (`autenticadoGuard`, `rolGuard('ADMIN')`). Son solo
+  para la navegación: los permisos de verdad los controla el back-end.
+
+Las medidas de seguridad están explicadas en el back-end, en `docs/seguridad.md`.
+
 ## Comandos
 
 - `npm start`: servidor de desarrollo
