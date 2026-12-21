@@ -16,7 +16,7 @@ import { AuthService } from '../../auth/auth.service';
           Para anotar alumnos en un evento nuevo, abrí el link que te pasó el organizador.
         </p>
         <div class="acciones">
-          <a class="boton" routerLink="/eventos">Eventos inscriptos</a>
+          <a class="boton" routerLink="/eventos">Eventos disponibles</a>
           <a class="boton neutro" routerLink="/alumnos">Mis alumnos</a>
           @if (u.rol === 'ADMIN') {
             <a class="boton neutro" routerLink="/admin/eventos">Administrar eventos</a>

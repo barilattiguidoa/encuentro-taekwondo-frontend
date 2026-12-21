@@ -24,14 +24,15 @@
         </div>
         <small class="ayuda">
           El evento no aparece en ninguna lista: solo entra quien tiene este link. Los instructores
-          que ya inscribieron alumnos lo ven en "Eventos inscriptos".
+          que ya abrieron el link lo ven en "Eventos disponibles".
           @if (e.estado === 'BORRADOR') {
             Mientras esté en borrador, el link no abre nada.
           }
         </small>
         @if (confirmarLinkNuevo()) {
           <p class="aviso">
-            El link actual va a dejar de funcionar. Los que ya inscribieron alumnos siguen entrando.
+            El link actual va a dejar de funcionar. Los que ya abrieron el link siguen entrando
+            desde "Eventos disponibles".
           </p>
           <div class="acciones">
             <button
