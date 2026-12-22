@@ -25,3 +25,10 @@
 <main class="contenedor">
   <router-outlet />
 </main>
+@if (inactividad.segundosParaCierre(); as segundos) {
+  <div class="aviso cierre">
+    <span role="alert">Por inactividad, tu sesión está por cerrarse.</span>
+    <span>Se cierra en {{ segundos }} s.</span>
+    <button type="button" (click)="inactividad.seguirConectado()">Seguir conectado</button>
+  </div>
+}

@@ -12,9 +12,6 @@ import { InactividadService } from './auth/inactividad.service';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly titulo = 'Inscripciones a eventos';
-
-  constructor() {
-    // Al crearse empieza a vigilar la inactividad.
-    inject(InactividadService);
-  }
+  /** Al crearse empieza a vigilar la inactividad. */
+  protected readonly inactividad = inject(InactividadService);
 }

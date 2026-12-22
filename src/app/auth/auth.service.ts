@@ -135,11 +135,21 @@ export class AuthService {
 
   /** Al abrir la página, intenta recuperar la sesión con la cookie. */
   async restaurarSesion(): Promise<void> {
+    await this.asegurarCsrf();
+    await firstValueFrom(this.refrescar());
+  }
+
+  /** Al abrir la página después de mucha inactividad: anula la sesión de la cookie, si la hay. */
+  async descartarSesion(): Promise<void> {
+    await this.asegurarCsrf();
+    await firstValueFrom(this.http.post('/api/auth/logout', null).pipe(catchError(() => of(null))));
+  }
+
+  private async asegurarCsrf(): Promise<void> {
     // El back-end exige el token anti-CSRF para usar la cookie; si todavía no lo tenemos, lo pedimos.
     if (!document.cookie.includes('XSRF-TOKEN=')) {
       await firstValueFrom(this.http.get('/api/estado').pipe(catchError(() => of(null))));
     }
-    await firstValueFrom(this.refrescar());
   }
 
   logout(): void {

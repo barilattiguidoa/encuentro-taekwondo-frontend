@@ -11,6 +11,7 @@ const MINUTO = 60_000;
 describe('Cierre de sesión por inactividad', () => {
   let api: HttpTestingController;
   let auth: AuthService;
+  let inactividad: InactividadService;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -24,7 +25,7 @@ describe('Cierre de sesión por inactividad', () => {
     });
     api = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
-    TestBed.inject(InactividadService);
+    inactividad = TestBed.inject(InactividadService);
     auth.login('ana', 'mi gato salta alto').subscribe();
     api
       .expectOne('/api/auth/login')
@@ -62,6 +63,29 @@ describe('Cierre de sesión por inactividad', () => {
     api.expectOne('/api/auth/logout').flush(null);
   });
 
+  it('avisa 30 segundos antes y el botón mantiene la sesión', () => {
+    vi.advanceTimersByTime(2.5 * MINUTO - 1);
+    expect(inactividad.segundosParaCierre()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(inactividad.segundosParaCierre()).toBe(30);
+    vi.advanceTimersByTime(10_000);
+    expect(inactividad.segundosParaCierre()).toBe(20);
+    document.dispatchEvent(new Event('pointermove'));
+    expect(inactividad.segundosParaCierre()).toBe(20);
+    inactividad.seguirConectado();
+    expect(inactividad.segundosParaCierre()).toBeNull();
+    vi.advanceTimersByTime(2 * MINUTO);
+    expect(auth.logueado()).toBe(true);
+  });
+
+  it('con el aviso a la vista, escribir también mantiene la sesión', () => {
+    vi.advanceTimersByTime(2.6 * MINUTO);
+    document.dispatchEvent(new Event('keydown'));
+    expect(inactividad.segundosParaCierre()).toBeNull();
+    vi.advanceTimersByTime(MINUTO);
+    expect(auth.logueado()).toBe(true);
+  });
+
   it('la actividad en otra pestaña mantiene la sesión', () => {
     vi.advanceTimersByTime(2 * MINUTO);
     localStorage.setItem('ultima-actividad', String(Date.now()));
@@ -75,6 +99,40 @@ describe('Cierre de sesión por inactividad', () => {
     document.dispatchEvent(new Event('pointermove'));
     expect(auth.logueado()).toBe(false);
     api.expectOne('/api/auth/logout').flush(null);
+  });
+
+  describe('al volver a abrir la página', () => {
+    beforeEach(() => {
+      document.cookie = 'XSRF-TOKEN=x';
+    });
+
+    it('antes de los 3 minutos recupera la sesión', async () => {
+      vi.setSystemTime(Date.now() + 2 * MINUTO);
+      const listo = inactividad.restaurarSesion();
+      await Promise.resolve();
+      api
+        .expectOne('/api/auth/refresh')
+        .flush({ accessToken: 't2', usuario: { username: 'ana', rol: 'INSTRUCTOR' } });
+      await listo;
+      expect(auth.tokenDeAcceso()).toBe('t2');
+    });
+
+    it('después de los 3 minutos anula la sesión en vez de recuperarla', async () => {
+      vi.setSystemTime(Date.now() + 3 * MINUTO);
+      const listo = inactividad.restaurarSesion();
+      await Promise.resolve();
+      api.expectNone('/api/auth/refresh');
+      api.expectOne('/api/auth/logout').flush(null);
+      await listo;
+    });
+  });
+
+  it('al terminar la sesión borra el registro de actividad', () => {
+    expect(localStorage.getItem('ultima-actividad')).not.toBeNull();
+    auth.logout();
+    api.expectOne('/api/auth/logout').flush(null);
+    TestBed.tick();
+    expect(localStorage.getItem('ultima-actividad')).toBeNull();
   });
 
   it('sin sesión no hace nada', () => {
