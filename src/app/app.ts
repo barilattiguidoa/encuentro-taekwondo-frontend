@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './auth/auth.service';
+import { InactividadService } from './auth/inactividad.service';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -11,4 +12,9 @@ import { AuthService } from './auth/auth.service';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly titulo = 'Inscripciones a eventos';
+
+  constructor() {
+    // Al crearse empieza a vigilar la inactividad.
+    inject(InactividadService);
+  }
 }

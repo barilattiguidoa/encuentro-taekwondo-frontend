@@ -152,6 +152,19 @@ export class AuthService {
       });
   }
 
+  /**
+   * Cierra la sesión porque nadie usó la página. Primero la borra de la memoria, para que deje
+   * de verse aunque el back-end no responda, y después la revoca en el back-end.
+   */
+  cerrarPorInactividad(): void {
+    this.limpiar();
+    this.router.navigate(['/ingresar'], { queryParams: { motivo: 'inactividad' } });
+    this.http
+      .post('/api/auth/logout', null)
+      .pipe(catchError(() => of(null)))
+      .subscribe();
+  }
+
   /** La sesión venció y no se pudo renovar. */
   sesionVencida(): void {
     this.limpiar();
