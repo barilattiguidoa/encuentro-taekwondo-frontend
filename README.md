@@ -20,6 +20,9 @@ En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.js
 - El token de acceso se guarda **solo en memoria** (nunca en localStorage). Al recargar la página
   se recupera la sesión con una cookie HttpOnly que maneja el navegador.
 - `src/app/auth/auth.interceptor.ts` agrega el token a los pedidos a `/api` y lo renueva solo cuando vence.
+- `src/app/auth/inactividad.service.ts` cierra la sesión a los 3 minutos sin usar la página (mouse,
+  teclado o pantalla táctil). 30 segundos antes avisa. La actividad en cualquier pestaña cuenta
+  para todas, y el tiempo con la página cerrada también: al volver después de 3 minutos pide login.
 - `src/app/auth/guards.ts` protege las pantallas (`autenticadoGuard`, `adminGuard`). Son solo
   para la navegación: los permisos de verdad los controla el back-end.
 - Si la cuenta tiene verificación en dos pasos, `/ingresar` pide después el código de la app. Los

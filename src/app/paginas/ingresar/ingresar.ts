@@ -6,6 +6,12 @@ import { leerError } from '../../auth/errores';
 import { rutaInternaSegura } from '../../auth/guards';
 import { Usuario } from '../../auth/modelos';
 
+/** Por qué se llegó al login, según el parámetro "motivo". */
+const AVISOS: Record<string, string | undefined> = {
+  vencida: 'Tu sesión venció. Ingresá de nuevo.',
+  inactividad: 'Cerramos tu sesión porque pasaron 3 minutos sin actividad. Ingresá de nuevo.',
+};
+
 @Component({
   selector: 'app-ingresar',
   imports: [ReactiveFormsModule, RouterLink],
@@ -28,10 +34,7 @@ export class Ingresar {
   protected readonly desafio = signal<string | null>(null);
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly aviso =
-    this.ruta.snapshot.queryParamMap.get('motivo') === 'vencida'
-      ? 'Tu sesión venció. Ingresá de nuevo.'
-      : null;
+  protected readonly aviso = AVISOS[this.ruta.snapshot.queryParamMap.get('motivo') ?? ''] ?? null;
 
   protected ingresar(): void {
     if (this.form.invalid || this.enviando()) {

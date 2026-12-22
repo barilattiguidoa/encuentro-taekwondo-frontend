@@ -8,7 +8,7 @@ import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@ang
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
-import { AuthService } from './auth/auth.service';
+import { InactividadService } from './auth/inactividad.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -20,7 +20,8 @@ export const appConfig: ApplicationConfig = {
       // Protección CSRF: Angular copia la cookie XSRF-TOKEN del back-end al header X-XSRF-TOKEN.
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
     ),
-    // Antes de mostrar la página, recupera la sesión si el navegador tiene la cookie.
-    provideAppInitializer(() => inject(AuthService).restaurarSesion()),
+    // Antes de mostrar la página, recupera la sesión si el navegador tiene la cookie y no
+    // pasaron 3 minutos desde la última actividad.
+    provideAppInitializer(() => inject(InactividadService).restaurarSesion()),
   ],
 };

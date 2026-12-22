@@ -135,11 +135,21 @@ export class AuthService {
 
   /** Al abrir la página, intenta recuperar la sesión con la cookie. */
   async restaurarSesion(): Promise<void> {
+    await this.asegurarCsrf();
+    await firstValueFrom(this.refrescar());
+  }
+
+  /** Al abrir la página después de mucha inactividad: anula la sesión de la cookie, si la hay. */
+  async descartarSesion(): Promise<void> {
+    await this.asegurarCsrf();
+    await firstValueFrom(this.http.post('/api/auth/logout', null).pipe(catchError(() => of(null))));
+  }
+
+  private async asegurarCsrf(): Promise<void> {
     // El back-end exige el token anti-CSRF para usar la cookie; si todavía no lo tenemos, lo pedimos.
     if (!document.cookie.includes('XSRF-TOKEN=')) {
       await firstValueFrom(this.http.get('/api/estado').pipe(catchError(() => of(null))));
     }
-    await firstValueFrom(this.refrescar());
   }
 
   logout(): void {
@@ -150,6 +160,19 @@ export class AuthService {
         this.limpiar();
         this.router.navigateByUrl('/ingresar');
       });
+  }
+
+  /**
+   * Cierra la sesión porque nadie usó la página. Primero la borra de la memoria, para que deje
+   * de verse aunque el back-end no responda, y después la revoca en el back-end.
+   */
+  cerrarPorInactividad(): void {
+    this.limpiar();
+    this.router.navigate(['/ingresar'], { queryParams: { motivo: 'inactividad' } });
+    this.http
+      .post('/api/auth/logout', null)
+      .pipe(catchError(() => of(null)))
+      .subscribe();
   }
 
   /** La sesión venció y no se pudo renovar. */
