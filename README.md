@@ -39,6 +39,13 @@ En desarrollo, las llamadas a `/api` se redirigen al back-end con `proxy.conf.js
 
 Las medidas de seguridad están explicadas en el back-end, en `docs/seguridad.md`.
 
+## Estética
+
+Los colores y las letras salen del flyer del Encuentro Taekwondo. La paleta está en variables al
+principio de `src/styles.scss` (`--azul`, `--celeste`, `--lima`, `--papel`...): para cambiar un color
+en toda la página alcanza con cambiarlo ahí. Las letras son Oswald (textos) y Tektur (títulos), las
+dos libres e incluidas en el proyecto, sin pedirlas a otro sitio.
+
 ## Comandos
 
 - `npm start`: servidor de desarrollo

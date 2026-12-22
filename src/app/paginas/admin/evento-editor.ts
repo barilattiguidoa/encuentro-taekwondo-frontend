@@ -47,13 +47,19 @@ function aLocal(iso: string | null): string {
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
-      border: 1px solid #dfe1e6;
-      border-radius: 6px;
+      border: 1px solid var(--linea);
+      border-left: 4px solid var(--celeste);
+      border-radius: 2px;
       padding: 0.75rem;
       margin-bottom: 0.75rem;
     }
     .campo-fila .fila {
       grid-template-columns: 2fr 1fr 1fr;
+    }
+    @media (max-width: 600px) {
+      .campo-fila .fila {
+        grid-template-columns: 1fr;
+      }
     }
     .check {
       display: flex;

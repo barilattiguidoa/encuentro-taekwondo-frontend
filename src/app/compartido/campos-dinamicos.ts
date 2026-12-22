@@ -139,7 +139,7 @@ export function valoresDelFormulario(grupo: FormGroup): DatosInscripcion {
       gap: 0.35rem;
     }
     .obligatorio {
-      color: #b00020;
+      color: var(--rojo);
     }
   `,
 })
